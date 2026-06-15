@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>HealthTrack — Patient Blood Analysis</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface2: #273447;
+    --primary: #38bdf8;
+    --accent: #818cf8;
+    --success: #34d399;
+    --warning: #fbbf24;
+    --danger: #f87171;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --border: #334155;
+    --radius: 14px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* Header */
+  header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%);
+    padding: 0 2rem;
+    height: 70px;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo { font-size: 1.5rem; font-weight: 800; color: var(--text); letter-spacing: -0.5px; }
+  .logo span { color: var(--primary); }
+  .logo-sub { font-size: .75rem; color: var(--muted); margin-top: 2px; }
+  .pulse { width: 10px; height: 10px; background: var(--success); border-radius: 50%; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(1.3)} }
+  header .spacer { flex: 1; }
+  #add-btn {
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    color: #fff;
+    border: none;
+    padding: .6rem 1.4rem;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: .9rem;
+    cursor: pointer;
+    transition: opacity .15s, transform .1s;
+    letter-spacing: .02em;
+  }
+  #add-btn:hover { opacity: .9; transform: translateY(-1px); }
+
+  /* Container */
+  .container { max-width: 1300px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+  /* Stats */
+  .stats-bar { display: grid; grid-template-columns: repeat(4,1fr); gap: 1rem; margin-bottom: 2rem; }
+  .stat-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 1.25rem 1.5rem;
+    border: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+    transition: transform .15s;
+  }
+  .stat-card:hover { transform: translateY(-2px); }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+  .stat-card.blue::before  { background: var(--primary); }
+  .stat-card.green::before { background: var(--success); }
+  .stat-card.yellow::before{ background: var(--warning); }
+  .stat-card.red::before   { background: var(--danger);  }
+  .stat-icon { font-size: 1.75rem; margin-bottom: .5rem; }
+  .stat-val { font-size: 2.2rem; font-weight: 800; line-height: 1; }
+  .stat-card.blue  .stat-val { color: var(--primary); }
+  .stat-card.green .stat-val { color: var(--success); }
+  .stat-card.yellow.stat-val { color: var(--warning); }
+  .stat-card.red   .stat-val { color: var(--danger);  }
+  .stat-lbl { font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-top: .3rem; }
+
+  /* Search */
+  .toolbar { display: flex; gap: 1rem; margin-bottom: 1.5rem; align-items: center; }
+  #search {
+    flex: 1;
+    padding: .7rem 1.1rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: .95rem;
+    outline: none;
+    transition: border-color .15s;
+  }
+  #search:focus { border-color: var(--primary); }
+  #search::placeholder { color: var(--muted); }
+
+  /* Table */
+  .table-wrap {
+    background: var(--surface);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  thead { background: var(--surface2); }
+  th {
+    padding: 1rem 1.1rem;
+    text-align: left;
+    font-size: .75rem;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    color: var(--muted);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  td { padding: .95rem 1.1rem; border-top: 1px solid var(--border); vertical-align: middle; }
+  tr:hover td { background: rgba(56,189,248,.04); }
+  .patient-name { font-weight: 600; color: var(--text); }
+  .patient-email { font-size: .8rem; color: var(--muted); margin-top: 2px; }
+  .val-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    padding: .25rem .65rem;
+    border-radius: 20px;
+    font-size: .82rem;
+    font-weight: 600;
+  }
+  .val-normal  { background: rgba(52,211,153,.12); color: var(--success); }
+  .val-warning { background: rgba(251,191,36,.12);  color: var(--warning); }
+  .val-danger  { background: rgba(248,113,113,.12); color: var(--danger);  }
+  .badge {
+    padding: .25rem .75rem;
+    border-radius: 20px;
+    font-size: .78rem;
+    font-weight: 700;
+    letter-spacing: .03em;
+  }
+  .badge-normal  { background: rgba(52,211,153,.15); color: var(--success); border: 1px solid rgba(52,211,153,.3); }
+  .badge-warning { background: rgba(251,191,36,.15);  color: var(--warning); border: 1px solid rgba(251,191,36,.3); }
+  .badge-danger  { background: rgba(248,113,113,.15); color: var(--danger);  border: 1px solid rgba(248,113,113,.3); }
+  .remarks-cell { max-width: 220px; font-size: .8rem; color: var(--muted); line-height: 1.5; word-break: break-word; }
+  .actions { display: flex; gap: .4rem; }
+  .btn-icon { border: none; background: none; cursor: pointer; padding: .35rem .5rem; border-radius: 6px; font-size: .9rem; transition: background .12s; }
+  .btn-edit:hover { background: rgba(56,189,248,.15); }
+  .btn-del:hover  { background: rgba(248,113,113,.15); }
+  .empty-row td { text-align: center; padding: 4rem; color: var(--muted); }
+  .empty-icon { font-size: 3rem; margin-bottom: .75rem; }
+
+  /* Modal */
+  .overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:200; align-items:center; justify-content:center; padding:1rem; backdrop-filter:blur(4px); }
+  .overlay.open { display:flex; }
+  .modal { background: var(--surface); border-radius: var(--radius); width:100%; max-width:540px; border:1px solid var(--border); box-shadow:0 25px 60px rgba(0,0,0,.5); animation:pop .18s ease; max-height:90vh; overflow-y:auto; }
+  @keyframes pop { from{transform:scale(.93);opacity:0} to{transform:scale(1);opacity:1} }
+  .modal-header { padding:1.5rem 1.75rem 1.25rem; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+  .modal-title { font-size:1.15rem; font-weight:700; color:var(--primary); }
+  .close-btn { background:none; border:none; color:var(--muted); font-size:1.5rem; cursor:pointer; line-height:1; }
+  .close-btn:hover { color:var(--text); }
+  .modal-body { padding:1.5rem 1.75rem; }
+  .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+  .form-group { display:flex; flex-direction:column; gap:.4rem; }
+  .form-group.full { grid-column:1/-1; }
+  label { font-size:.78rem; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+  input {
+    padding:.65rem .9rem;
+    background: var(--surface2);
+    border:1.5px solid var(--border);
+    border-radius:8px;
+    color:var(--text);
+    font-size:.95rem;
+    outline:none;
+    transition:border-color .15s;
+  }
+  input:focus { border-color:var(--primary); }
+  input::placeholder { color:var(--muted); }
+  .hint { font-size:.73rem; color:var(--muted); margin-top:.15rem; }
+  .error-box { background:rgba(248,113,113,.1); border:1px solid rgba(248,113,113,.3); border-radius:8px; padding:.75rem 1rem; margin-bottom:1rem; }
+  .error-box li { color:var(--danger); font-size:.85rem; list-style:none; padding:.15rem 0; }
+  .error-box li::before { content:'✕ '; }
+  .modal-footer { padding:1rem 1.75rem 1.5rem; display:flex; gap:.75rem; justify-content:flex-end; border-top:1px solid var(--border); }
+  .btn-cancel { padding:.6rem 1.25rem; border:1px solid var(--border); border-radius:8px; background:none; color:var(--muted); cursor:pointer; font-size:.9rem; transition:all .12s; }
+  .btn-cancel:hover { border-color:var(--muted); color:var(--text); }
+  .btn-save { padding:.6rem 1.5rem; background:linear-gradient(135deg,var(--primary),var(--accent)); color:#fff; border:none; border-radius:8px; font-weight:700; font-size:.9rem; cursor:pointer; transition:opacity .12s; }
+  .btn-save:hover:not(:disabled) { opacity:.88; }
+  .btn-save:disabled { opacity:.5; cursor:not-allowed; }
+
+  /* AI Panel inside modal */
+  .ai-panel { background:rgba(129,140,248,.08); border:1px solid rgba(129,140,248,.25); border-radius:10px; padding:1rem 1.2rem; margin-top:1rem; display:none; }
+  .ai-panel.show { display:block; }
+  .ai-label { font-size:.75rem; font-weight:700; color:var(--accent); text-transform:uppercase; letter-spacing:.06em; margin-bottom:.5rem; display:flex; align-items:center; gap:.4rem; }
+  .ai-text { font-size:.88rem; color:var(--text); line-height:1.6; }
+
+  /* Confirm */
+  .confirm-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:300; align-items:center; justify-content:center; backdrop-filter:blur(4px); }
+  .confirm-overlay.open { display:flex; }
+  .confirm-card { background:var(--surface); border-radius:var(--radius); padding:2rem; max-width:360px; text-align:center; border:1px solid var(--border); box-shadow:0 25px 60px rgba(0,0,0,.5); }
+  .confirm-card .icon { font-size:2.5rem; margin-bottom:.75rem; }
+  .confirm-card h3 { color:var(--danger); margin-bottom:.5rem; }
+  .confirm-card p { color:var(--muted); font-size:.88rem; margin-bottom:1.5rem; line-height:1.5; }
+  .confirm-actions { display:flex; gap:.75rem; justify-content:center; }
+  .btn-del-confirm { padding:.6rem 1.5rem; background:var(--danger); color:#fff; border:none; border-radius:8px; font-weight:700; cursor:pointer; }
+  .btn-del-confirm:hover { opacity:.85; }
+
+  /* Toast */
+  #toast { position:fixed; bottom:2rem; right:2rem; padding:.8rem 1.3rem; border-radius:10px; font-size:.9rem; font-weight:600; opacity:0; transform:translateY(10px); transition:all .25s; pointer-events:none; z-index:999; max-width:300px; }
+  #toast.show { opacity:1; transform:translateY(0); }
+  #toast.success { background:var(--success); color:#052e16; }
+  #toast.error   { background:var(--danger);  color:#fff; }
+  #toast.info    { background:var(--accent);  color:#fff; }
+
+  /* Spinner */
+  .spinner { display:inline-block; width:13px; height:13px; border:2px solid rgba(255,255,255,.3); border-top-color:#fff; border-radius:50%; animation:spin .6s linear infinite; margin-right:.4rem; vertical-align:middle; }
+  @keyframes spin { to{transform:rotate(360deg)} }
+
+  @media(max-width:768px) {
+    .stats-bar { grid-template-columns:1fr 1fr; }
+    .form-grid { grid-template-columns:1fr; }
+    table { font-size:.8rem; }
+    th,td { padding:.7rem .6rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="pulse"></div>
+  <div>
+    <div class="logo">Health<span>Track</span></div>
+    <div class="logo-sub">AI-Powered Patient Blood Analysis</div>
+  </div>
+  <div class="spacer"></div>
+  <button id="add-btn" onclick="openModal()">+ Add Patient</button>
+</header>
+
+<div class="container">
+  <div class="stats-bar">
+    <div class="stat-card blue">
+      <div class="stat-icon">👥</div>
+      <div class="stat-val" id="s-total">0</div>
+      <div class="stat-lbl">Total Patients</div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-icon">✅</div>
+      <div class="stat-val" id="s-normal">0</div>
+      <div class="stat-lbl">Normal</div>
+    </div>
+    <div class="stat-card yellow">
+      <div class="stat-icon">⚠️</div>
+      <div class="stat-val" id="s-border">0</div>
+      <div class="stat-lbl">Borderline</div>
+    </div>
+    <div class="stat-card red">
+      <div class="stat-icon">🚨</div>
+      <div class="stat-val" id="s-risk">0</div>
+      <div class="stat-lbl">At Risk</div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <input type="text" id="search" placeholder="🔍  Search by name or email…" oninput="filterTable()"/>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Patient</th>
+          <th>Date of Birth</th>
+          <th>Glucose</th>
+          <th>Haemoglobin</th>
+          <th>Cholesterol</th>
+          <th>Status</th>
+          <th>AI Remarks</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add/Edit Modal -->
+<div class="overlay" id="modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">Add New Patient</div>
+      <button class="close-btn" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <ul class="error-box" id="errors" style="display:none"></ul>
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>Full Name</label>
+          <input id="f-name" type="text" placeholder="e.g. John Smith"/>
+        </div>
+        <div class="form-group">
+          <label>Date of Birth</label>
+          <input id="f-dob" type="date"/>
+        </div>
+        <div class="form-group">
+          <label>Email Address</label>
+          <input id="f-email" type="email" placeholder="patient@example.com"/>
+        </div>
+        <div class="form-group">
+          <label>Glucose (mg/dL)</label>
+          <input id="f-glucose" type="number" step="0.1" placeholder="e.g. 95"/>
+          <div class="hint">Normal fasting: 70–99 mg/dL</div>
+        </div>
+        <div class="form-group">
+          <label>Haemoglobin (g/dL)</label>
+          <input id="f-hgb" type="number" step="0.1" placeholder="e.g. 14"/>
+          <div class="hint">Normal: 12–17.5 g/dL</div>
+        </div>
+        <div class="form-group full">
+          <label>Cholesterol (mg/dL)</label>
+          <input id="f-chol" type="number" step="0.1" placeholder="e.g. 180"/>
+          <div class="hint">Desirable: &lt;200 mg/dL</div>
+        </div>
+      </div>
+      <div class="ai-panel" id="ai-panel">
+        <div class="ai-label">✨ AI Health Analysis</div>
+        <div class="ai-text" id="ai-text"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-save" id="save-btn" onclick="savePatient()">✨ Save &amp; Analyse</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirm -->
+<div class="confirm-overlay" id="confirm">
+  <div class="confirm-card">
+    <div class="icon">🗑️</div>
+    <h3>Delete Record?</h3>
+    <p>This will permanently remove the patient record and all AI health remarks.</p>
+    <div class="confirm-actions">
+      <button class="btn-cancel" onclick="closeConfirm()">Cancel</button>
+      <button class="btn-del-confirm" id="confirm-btn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+let patients = [];
+let editId   = null;
+let delId    = null;
+
+document.addEventListener('DOMContentLoaded', load);
+
+async function load() {
+  try {
+    const res = await fetch('/api/patients');
+    patients  = await res.json();
+    render(patients);
+    stats(patients);
+  } catch { toast('Failed to load patients', 'error'); }
+}
+
+function stats(list) {
+  const risk   = list.filter(p => p.glucose>125||p.glucose<70||p.cholesterol>200||p.haemoglobin<12||p.haemoglobin>17.5).length;
+  const border = list.filter(p => !isRisk(p) && (p.glucose>99||p.cholesterol>170)).length;
+  const normal = list.length - risk - border;
+  document.getElementById('s-total').textContent  = list.length;
+  document.getElementById('s-normal').textContent = normal;
+  document.getElementById('s-border').textContent = border;
+  document.getElementById('s-risk').textContent   = risk;
+}
+
+function isRisk(p) {
+  return p.glucose>125||p.glucose<70||p.cholesterol>200||p.haemoglobin<12||p.haemoglobin>17.5;
+}
+
+function render(list) {
+  const tb = document.getElementById('tbody');
+  if (!list.length) {
+    tb.innerHTML = `<tr class="empty-row"><td colspan="9"><div class="empty-icon">🩺</div><div>No patient records yet.<br>Click <strong>+ Add Patient</strong> to get started.</div></td></tr>`;
+    return;
+  }
+  tb.innerHTML = list.map((p,i) => {
+    const gc = p.glucose<70||p.glucose>125?'val-danger':p.glucose>99?'val-warning':'val-normal';
+    const hc = p.haemoglobin<12||p.haemoglobin>17.5?'val-danger':'val-normal';
+    const cc = p.cholesterol>200?'val-danger':p.cholesterol>170?'val-warning':'val-normal';
+    const status = isRisk(p)
+      ? `<span class="badge badge-danger">🚨 At Risk</span>`
+      : (p.glucose>99||p.cholesterol>170)
+        ? `<span class="badge badge-warning">⚠️ Borderline</span>`
+        : `<span class="badge badge-normal">✅ Normal</span>`;
+    return `<tr>
+      <td style="color:var(--muted)">${i+1}</td>
+      <td>
+        <div class="patient-name">${x(p.full_name)}</div>
+        <div class="patient-email">${x(p.email)}</div>
+      </td>
+      <td style="color:var(--muted);font-size:.88rem">${fmt(p.dob)}</td>
+      <td><span class="val-chip ${gc}">${p.glucose}</span></td>
+      <td><span class="val-chip ${hc}">${p.haemoglobin}</span></td>
+      <td><span class="val-chip ${cc}">${p.cholesterol}</span></td>
+      <td>${status}</td>
+      <td class="remarks-cell">${x(p.remarks||'—')}</td>
+      <td><div class="actions">
+        <button class="btn-icon btn-edit" title="Edit" onclick="edit(${p.id})">✏️</button>
+        <button class="btn-icon btn-del"  title="Delete" onclick="confirmDel(${p.id})">🗑️</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+function fmt(d) { if(!d)return'—'; const[y,m,dd]=d.split('-'); return`${dd}/${m}/${y}`; }
+function x(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function filterTable() {
+  const q = document.getElementById('search').value.toLowerCase();
+  render(patients.filter(p => p.full_name.toLowerCase().includes(q)||p.email.toLowerCase().includes(q)));
+}
+
+function openModal(p=null) {
+  editId = p?p.id:null;
+  document.getElementById('modal-title').textContent = p?'Edit Patient':'Add New Patient';
+  document.getElementById('f-name').value    = p?.full_name   ||'';
+  document.getElementById('f-dob').value     = p?.dob         ||'';
+  document.getElementById('f-email').value   = p?.email       ||'';
+  document.getElementById('f-glucose').value = p?.glucose     ||'';
+  document.getElementById('f-hgb').value     = p?.haemoglobin ||'';
+  document.getElementById('f-chol').value    = p?.cholesterol ||'';
+  document.getElementById('errors').style.display='none';
+  document.getElementById('ai-panel').classList.remove('show');
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal() { document.getElementById('modal').classList.remove('open'); editId=null; }
+function edit(id) { openModal(patients.find(p=>p.id===id)); }
+
+async function savePatient() {
+  const payload = {
+    full_name:   document.getElementById('f-name').value.trim(),
+    dob:         document.getElementById('f-dob').value,
+    email:       document.getElementById('f-email').value.trim(),
+    glucose:     document.getElementById('f-glucose').value,
+    haemoglobin: document.getElementById('f-hgb').value,
+    cholesterol: document.getElementById('f-chol').value,
+  };
+
+  const btn = document.getElementById('save-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Analysing with AI…';
+
+  // Call Claude AI directly from frontend
+  const remarks = await getAIRemarks(payload);
+
+  payload.remarks = remarks;
+
+  // Show AI result in panel
+  if (remarks) {
+    document.getElementById('ai-text').textContent = remarks;
+    document.getElementById('ai-panel').classList.add('show');
+  }
+
+  const url    = editId ? `/api/patients/${editId}` : '/api/patients';
+  const method = editId ? 'PUT' : 'POST';
+
+  try {
+    const res  = await fetch(url, { method, headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+    const data = await res.json();
+    if (!res.ok) { showErrors(data.errors||[data.error||'Error']); btn.disabled=false; btn.innerHTML='✨ Save &amp; Analyse'; return; }
+    closeModal();
+    await load();
+    toast(editId?'Patient updated successfully!':'Patient added & analysed!', 'success');
+  } catch { showErrors(['Network error — please try again']); }
+  finally { btn.disabled=false; btn.innerHTML='✨ Save &amp; Analyse'; }
+}
+
+async function getAIRemarks(p) {
+  try {
+    const age = calcAge(p.dob);
+    const prompt = `You are a clinical health assistant. Analyse these patient blood test results and give a clear, concise health assessment in 2-3 sentences.
+
+Patient age: ${age} years
+Glucose: ${p.glucose} mg/dL (normal fasting: 70-99)
+Haemoglobin: ${p.haemoglobin} g/dL (normal: 12-17.5)
+Cholesterol: ${p.cholesterol} mg/dL (desirable: <200)
+
+State whether each value is normal/low/high, identify any health risks, and give one practical recommendation. Be direct and professional.`;
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 300,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await res.json();
+    return data.content?.[0]?.text?.trim() || fallbackRemarks(p);
+  } catch {
+    return fallbackRemarks(p);
+  }
+}
+
+function calcAge(dob) {
+  if (!dob) return 'unknown';
+  const b = new Date(dob), t = new Date();
+  return t.getFullYear() - b.getFullYear() - ((t.getMonth(),t.getDate()) < (b.getMonth(),b.getDate()) ? 1 : 0);
+}
+
+function fallbackRemarks(p) {
+  const issues=[], recs=[];
+  const g=parseFloat(p.glucose), h=parseFloat(p.haemoglobin), c=parseFloat(p.cholesterol);
+  if(g<70){issues.push('low blood glucose (hypoglycemia risk)');recs.push('monitor glucose levels closely');}
+  else if(g>125){issues.push('elevated blood glucose (diabetes risk)');recs.push('consult physician for diabetes screening');}
+  if(h<12){issues.push('low haemoglobin (anaemia risk)');recs.push('iron/B12 evaluation recommended');}
+  else if(h>17.5){issues.push('elevated haemoglobin (polycythemia risk)');}
+  if(c>200){issues.push('elevated cholesterol (cardiovascular risk)');recs.push('dietary changes and lipid panel follow-up advised');}
+  if(!issues.length) return 'All blood markers are within normal range. No significant health risks detected. Maintain a healthy diet and regular check-ups.';
+  return `Assessment indicates: ${issues.join('; ')}. Recommendations: ${recs.join('; ')}.`;
+}
+
+function showErrors(errs) {
+  const el = document.getElementById('errors');
+  el.innerHTML = errs.map(e=>`<li>${x(e)}</li>`).join('');
+  el.style.display='block';
+}
+
+function confirmDel(id) { delId=id; document.getElementById('confirm').classList.add('open'); document.getElementById('confirm-btn').onclick=doDel; }
+function closeConfirm() { document.getElementById('confirm').classList.remove('open'); delId=null; }
+async function doDel() {
+  try {
+    const res = await fetch(`/api/patients/${delId}`,{method:'DELETE'});
+    if(res.ok){ closeConfirm(); await load(); toast('Record deleted','success'); }
+    else toast('Delete failed','error');
+  } catch { toast('Network error','error'); }
+}
+
+function toast(msg, type='info') {
+  const t = document.getElementById('toast');
+  t.textContent=msg; t.className=`show ${type}`;
+  setTimeout(()=>t.className='', 3200);
+}
+
+document.getElementById('modal').addEventListener('click', e=>{ if(e.target===document.getElementById('modal')) closeModal(); });
+</script>
+</body>
+</html>
